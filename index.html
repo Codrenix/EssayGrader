@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EssayGrader Pro | AI-Powered Writing Assessment</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.14.0/dist/tf.min.js"></script>
+  <style>
+    :root {
+      --primary: #4361ee;
+      --primary-dark: #3a56d4;
+      --secondary: #7209b7;
+      --success: #4cc9f0;
+      --warning: #f8961e;
+      --danger: #f94144;
+      --light: #f8f9fa;
+      --dark: #212529;
+      --gray: #6c757d;
+      --light-gray: #e9ecef;
+      --border-radius: 12px;
+      --shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      --transition: all 0.3s ease;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      line-height: 1.6;
+      color: var(--dark);
+      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 30px;
+      padding: 20px;
+      background: white;
+      border-radius: var(--border-radius);
+      box-shadow: var(--shadow);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 15px;
+      margin-bottom: 10px;
+    }
+
+    .logo i {
+      font-size: 2.5rem;
+      color: var(--primary);
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      color: var(--primary);
+      margin-bottom: 10px;
+    }
+
+    .tagline {
+      font-size: 1.1rem;
+      color: var(--gray);
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .app-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 25px;
+      margin-bottom: 30px;
+    }
+
+    @media (max-width: 900px) {
+      .app-container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: white;
+      border-radius: var(--border-radius);
+      box-shadow: var(--shadow);
+      padding: 25px;
+      transition: var(--transition);
+    }
+
+    .card:hover {
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+    }
+
+    .card-title {
+      font-size: 1.4rem;
+      margin-bottom: 20px;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 300px;
+      padding: 15px;
+      border: 1px solid var(--light-gray);
+      border-radius: var(--border-radius);
+      font-size: 16px;
+      resize: vertical;
+      transition: var(--transition);
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.2);
+    }
+
+    .controls {
+      display: flex;
+      gap: 12px;
+      margin-top: 15px;
+    }
+
+    .btn {
+      padding: 12px 20px;
+      border: none;
+      border-radius: var(--border-radius);
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+    }
+
+    .btn-secondary {
+      background: var(--light-gray);
+      color: var(--dark);
+    }
+
+    .btn-secondary:hover {
+      background: #d1d5db;
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: white;
+    }
+
+    .btn-success:hover {
+      background: #3ab0d9;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 15px;
+      margin-bottom: 25px;
+    }
+
+    @media (max-width: 600px) {
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stat-card {
+      background: var(--light);
+      padding: 15px;
+      border-radius: var(--border-radius);
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .stat-label {
+      font-size: 0.9rem;
+      color: var(--gray);
+    }
+
+    .score-display {
+      text-align: center;
+      margin: 20px 0;
+      padding: 20px;
+      background: linear-gradient(135deg, #4361ee 0%, #3a56d4 100%);
+      border-radius: var(--border-radius);
+      color: white;
+    }
+
+    .score-value {
+      font-size: 4rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .grade-value {
+      font-size: 2.5rem;
+      font-weight: 700;
+      margin-top: 5px;
+    }
+
+    .progress-container {
+      margin: 20px 0;
+    }
+
+    .progress-bar {
+      height: 10px;
+      background: var(--light-gray);
+      border-radius: 5px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 5px;
+      transition: width 0.5s ease;
+    }
+
+    .suggestions-list {
+      list-style: none;
+    }
+
+    .suggestion-item {
+      padding: 12px 15px;
+      margin-bottom: 10px;
+      border-radius: var(--border-radius);
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .suggestion-item i {
+      margin-top: 3px;
+      color: var(--warning);
+    }
+
+    .suggestion-item.good {
+      background: rgba(76, 201, 240, 0.1);
+      border-left: 4px solid var(--success);
+    }
+
+    .suggestion-item.warning {
+      background: rgba(248, 150, 30, 0.1);
+      border-left: 4px solid var(--warning);
+    }
+
+    .suggestion-item.error {
+      background: rgba(249, 65, 68, 0.1);
+      border-left: 4px solid var(--danger);
+    }
+
+    .sentence-breakdown {
+      margin-top: 20px;
+    }
+
+    .sentence-item {
+      padding: 12px 15px;
+      margin-bottom: 10px;
+      border-radius: var(--border-radius);
+      border-left: 4px solid var(--success);
+    }
+
+    .sentence-item.warning {
+      border-left-color: var(--warning);
+    }
+
+    .sentence-item.error {
+      border-left-color: var(--danger);
+    }
+
+    .sentence-stats {
+      font-size: 0.85rem;
+      color: var(--gray);
+      margin-top: 5px;
+    }
+
+    .features-section {
+      margin-top: 30px;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 15px;
+    }
+
+    .feature-card {
+      background: var(--light);
+      padding: 15px;
+      border-radius: var(--border-radius);
+      text-align: center;
+    }
+
+    .feature-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 5px;
+    }
+
+    .feature-label {
+      font-size: 0.85rem;
+      color: var(--gray);
+    }
+
+    footer {
+      text-align: center;
+      padding: 20px;
+      color: var(--gray);
+      font-size: 0.9rem;
+      margin-top: 30px;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 20px;
+    }
+
+    .spinner {
+      border: 4px solid rgba(0, 0, 0, 0.1);
+      border-left-color: var(--primary);
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 15px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--light-gray);
+      margin-bottom: 20px;
+    }
+
+    .tab {
+      padding: 12px 20px;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      transition: var(--transition);
+    }
+
+    .tab.active {
+      border-bottom-color: var(--primary);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    .history-item {
+      padding: 15px;
+      border-radius: var(--border-radius);
+      background: var(--light);
+      margin-bottom: 15px;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .history-item:hover {
+      background: var(--light-gray);
+    }
+
+    .history-score {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">
+        <i class="fas fa-graduation-cap"></i>
+        <h1>EssayGrader Pro</h1>
+      </div>
+      <p class="tagline">AI-powered essay assessment with detailed feedback and improvement suggestions</p>
+    </header>
+
+    <div class="app-container">
+      <div class="card">
+        <h2 class="card-title"><i class="fas fa-edit"></i> Essay Input</h2>
+        <textarea id="essay" placeholder="Paste or type your essay here...">India is a large country with diverse cultures, languages, and traditions. It has a rich history that spans thousands of years. The economy is growing rapidly, and education plays a crucial role in this development. Students across the nation are learning various subjects to contribute to the country's progress. However, sometimes writing errors can occur, such as repeated words like 'the the' which should be avoided. Additionally, passive voice constructions are often used, like 'was written' instead of active alternatives. Improving these aspects can enhance the overall quality of writing.</textarea>
+        
+        <div class="controls">
+          <button id="gradeBtn" class="btn btn-primary"><i class="fas fa-check-circle"></i> Grade Essay</button>
+          <button id="clearBtn" class="btn btn-secondary"><i class="fas fa-broom"></i> Clear</button>
+          <button id="sampleBtn" class="btn btn-success"><i class="fas fa-file-alt"></i> Load Sample</button>
+        </div>
+
+        <div class="features-section">
+          <h3>Writing Statistics</h3>
+          <div class="features-grid">
+            <div class="feature-card">
+              <div class="feature-value" id="words">0</div>
+              <div class="feature-label">Words</div>
+            </div>
+            <div class="feature-card">
+              <div class="feature-value" id="sentences">0</div>
+              <div class="feature-label">Sentences</div>
+            </div>
+            <div class="feature-card">
+              <div class="feature-value" id="avgWordLen">0.00</div>
+              <div class="feature-label">Avg. Word Length</div>
+            </div>
+            <div class="feature-card">
+              <div class="feature-value" id="uniqueRatio">0.00</div>
+              <div class="feature-label">Unique Word Ratio</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div id="results" class="hidden">
+          <div class="score-display">
+            <div class="score-value" id="score">0</div>
+            <div class="grade-value" id="grade">F</div>
+          </div>
+
+          <div class="progress-container">
+            <div class="progress-bar">
+              <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="tabs">
+            <div class="tab active" data-tab="suggestions">Suggestions</div>
+            <div class="tab" data-tab="sentences">Sentence Analysis</div>
+            <div class="tab" data-tab="details">Detailed Metrics</div>
+          </div>
+
+          <div class="tab-content active" id="suggestions-tab">
+            <h3 class="card-title"><i class="fas fa-lightbulb"></i> Writing Suggestions</h3>
+            <ul class="suggestions-list" id="highlights"></ul>
+          </div>
+
+          <div class="tab-content" id="sentences-tab">
+            <h3 class="card-title"><i class="fas fa-align-left"></i> Sentence Breakdown</h3>
+            <div id="sentencesList" class="sentence-breakdown"></div>
+          </div>
+
+          <div class="tab-content" id="details-tab">
+            <h3 class="card-title"><i class="fas fa-chart-bar"></i> Detailed Metrics</h3>
+            <div class="stats-grid">
+              <div class="stat-card">
+                <div class="stat-value" id="passive">0</div>
+                <div class="stat-label">Passive Sentences</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-value" id="repeated">0</div>
+                <div class="stat-label">Repeated Words</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-value" id="doubles">0</div>
+                <div class="stat-label">Double Spaces</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-value" id="longSentences">0</div>
+                <div class="stat-label">Long Sentences</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-value" id="spellingCount">0</div>
+                <div class="stat-label">Spelling Flags</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-value" id="readability">0</div>
+                <div class="stat-label">Readability Score</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="loading" class="loading hidden">
+          <div class="spinner"></div>
+          <p>Analyzing your essay...</p>
+        </div>
+
+        <div id="placeholder" class="placeholder">
+          <h3 class="card-title"><i class="fas fa-chart-line"></i> Essay Analysis</h3>
+          <p>Your essay analysis will appear here after clicking "Grade Essay".</p>
+          <p>The system will evaluate:</p>
+          <ul>
+            <li>Grammar and spelling issues</li>
+            <li>Sentence structure and variety</li>
+            <li>Vocabulary usage and diversity</li>
+            <li>Readability and flow</li>
+            <li>Overall writing quality</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <p>EssayGrader Pro uses a TensorFlow.js model in your browser to analyze essays. No data is sent to external servers.</p>
+      <p>Note: This is a demonstration tool. For high-stakes assessments, consult professional writing services.</p>
+    </footer>
+  </div>
+
+  <script>
+    // DOM Elements
+    const essayEl = document.getElementById('essay');
+    const gradeBtn = document.getElementById('gradeBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const sampleBtn = document.getElementById('sampleBtn');
+    const results = document.getElementById('results');
+    const loading = document.getElementById('loading');
+    const placeholder = document.getElementById('placeholder');
+    const scoreEl = document.getElementById('score');
+    const gradeEl = document.getElementById('grade');
+    const progressFill = document.getElementById('progressFill');
+    const wordsEl = document.getElementById('words');
+    const sentencesEl = document.getElementById('sentences');
+    const avgWordLenEl = document.getElementById('avgWordLen');
+    const uniqueRatioEl = document.getElementById('uniqueRatio');
+    const passiveEl = document.getElementById('passive');
+    const repeatedEl = document.getElementById('repeated');
+    const doublesEl = document.getElementById('doubles');
+    const longSentencesEl = document.getElementById('longSentences');
+    const spellingCountEl = document.getElementById('spellingCount');
+    const readabilityEl = document.getElementById('readability');
+    const highlightsEl = document.getElementById('highlights');
+    const sentencesListEl = document.getElementById('sentencesList');
+    const tabs = document.querySelectorAll('.tab');
+    const tabContents = document.querySelectorAll('.tab-content');
+
+    // Common words dictionary
+    const commonWords = new Set(("the be to of and a in that have I it for not on with he as you do at this but his by from they we say her she or an will my one all would there their what so up out if about who get which go me when make can like time no just him know take into year your good some could them see other than then now look only come its over think also back after use two how our work first well way even new want because any these give day most us").split(" "));
+
+    // Tab functionality
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        const tabId = tab.getAttribute('data-tab');
+        
+        // Update active tab
+        tabs.forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        
+        // Show active tab content
+        tabContents.forEach(content => {
+          content.classList.remove('active');
+          if (content.id === `${tabId}-tab`) {
+            content.classList.add('active');
+          }
+        });
+      });
+    });
+
+    // Text analysis functions
+    function splitSentences(text) {
+      return text.replace(/\n/g, ' ').split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(Boolean);
+    }
+
+    function tokenize(text) {
+      return text.toLowerCase().replace(/[^a-z'\s]/g, ' ').split(/\s+/).filter(Boolean);
+    }
+
+    function countPassiveSentences(sentences) {
+      const passiveRegex = /\b(?:was|were|is|are|been|being|be)\b\s+\w+ed\b/;
+      let count = 0;
+      for (const s of sentences) {
+        if (passiveRegex.test(s.toLowerCase())) count++;
+      }
+      return count;
+    }
+
+    function detectRepeatedWords(text) {
+      const matches = text.toLowerCase().match(/\b(\w+)\s+\1\b/g);
+      return matches ? matches.length : 0;
+    }
+
+    function detectDoubleSpaces(text) {
+      return (text.match(/ {2,}/g) || []).length;
+    }
+
+    function spellingFlags(tokens) {
+      let flags = [];
+      for (const w of tokens) {
+        if (w.length <= 2) continue;
+        if (!commonWords.has(w)) {
+          flags.push(w);
+        }
+      }
+      return [...new Set(flags)].slice(0, 30);
+    }
+
+    function calculateReadability(words, sentences) {
+      if (words === 0 || sentences === 0) return 0;
+      return Math.min(100, Math.max(0, 206.835 - 1.015 * (words / sentences) - 84.6 * (countSyllables(words) / words)));
+    }
+
+    function countSyllables(words) {
+      // Simplified syllable count for demonstration
+      return words * 1.5;
+    }
+
+    function featureVector(text) {
+      const sentences = splitSentences(text);
+      const tokens = tokenize(text);
+      const words = tokens.length;
+      const sentenceCount = sentences.length || 1;
+      const avgWordLen = words ? (tokens.join('').length / words) : 0;
+      const uniqueRatio = words ? (new Set(tokens).size / words) : 0;
+      const passiveHits = countPassiveSentences(sentences);
+      const repeated = detectRepeatedWords(text);
+      const doubles = detectDoubleSpaces(text);
+      const longSentences = sentences.filter(s => s.split(/\s+/).length > 30).length;
+      const spelling = spellingFlags(tokens);
+      const readability = calculateReadability(words, sentenceCount);
+
+      return {
+        words,
+        sentenceCount,
+        avgWordLen,
+        uniqueRatio,
+        passiveHits,
+        repeated,
+        doubles,
+        longSentences,
+        spellingCount: spelling.length,
+        spellingList: spelling,
+        sentences,
+        readability
+      };
+    }
+
+    // Model weights and prediction
+    const WEIGHTS = {
+      words: 0.0015,
+      avgWordLen: 0.6,
+      uniqueRatio: 25.0,
+      passiveHits: -0.7,
+      repeated: -0.6,
+      doubles: -0.3,
+      longSentences: -0.4,
+      spellingCount: -1.2,
+      sentenceCount: 0.02
+    };
+    const BIAS = 0.5;
+
+    function predictScore(features) {
+      const arr = [
+        features.words * WEIGHTS.words,
+        features.avgWordLen * WEIGHTS.avgWordLen,
+        features.uniqueRatio * WEIGHTS.uniqueRatio,
+        features.passiveHits * WEIGHTS.passiveHits,
+        features.repeated * WEIGHTS.repeated,
+        features.doubles * WEIGHTS.doubles,
+        features.longSentences * WEIGHTS.longSentences,
+        features.spellingCount * WEIGHTS.spellingCount,
+        features.sentenceCount * WEIGHTS.sentenceCount
+      ];
+      const x = tf.tensor1d(arr);
+      const sum = x.sum().arraySync() + BIAS;
+      const score = 100 / (1 + Math.exp(-sum + 1));
+      x.dispose();
+      return Math.round(score * 100) / 100;
+    }
+
+    function gradeFromScore(score) {
+      if (score >= 90) return 'A+';
+      if (score >= 80) return 'A';
+      if (score >= 70) return 'B';
+      if (score >= 60) return 'C';
+      if (score >= 50) return 'D';
+      return 'F';
+    }
+
+    // UI Functions
+    function analyzeAndRender(text) {
+      if (!text || text.trim().length < 5) {
+        alert('Please enter an essay with at least a few words.');
+        return;
+      }
+
+      // Show loading state
+      loading.classList.remove('hidden');
+      placeholder.classList.add('hidden');
+      results.classList.add('hidden');
+
+      // Simulate processing time for better UX
+      setTimeout(() => {
+        const features = featureVector(text);
+        const score = predictScore(features);
+        const grade = gradeFromScore(score);
+
+        // Update UI with results
+        updateResults(features, score, grade);
+        
+        // Hide loading, show results
+        loading.classList.add('hidden');
+        results.classList.remove('hidden');
+      }, 800);
+    }
+
+    function updateResults(features, score, grade) {
+      // Update score and grade
+      scoreEl.textContent = score;
+      gradeEl.textContent = grade;
+      progressFill.style.width = `${score}%`;
+
+      // Update basic stats
+      wordsEl.textContent = features.words;
+      sentencesEl.textContent = features.sentenceCount;
+      avgWordLenEl.textContent = features.avgWordLen.toFixed(2);
+      uniqueRatioEl.textContent = (features.uniqueRatio * 100).toFixed(1) + '%';
+
+      // Update detailed metrics
+      passiveEl.textContent = features.passiveHits;
+      repeatedEl.textContent = features.repeated;
+      doublesEl.textContent = features.doubles;
+      longSentencesEl.textContent = features.longSentences;
+      spellingCountEl.textContent = features.spellingCount;
+      readabilityEl.textContent = Math.round(features.readability);
+
+      // Update suggestions
+      highlightsEl.innerHTML = '';
+      addSuggestion = (html, type = 'warning') => {
+        const li = document.createElement('li');
+        li.className = `suggestion-item ${type}`;
+        li.innerHTML = `<i class="fas fa-${type === 'error' ? 'exclamation-circle' : type === 'good' ? 'check-circle' : 'exclamation-triangle'}"></i> ${html}`;
+        highlightsEl.appendChild(li);
+      };
+
+      if (features.spellingCount > 0) {
+        addSuggestion(`<strong>Possible spelling/rare words (${features.spellingCount}):</strong> ${features.spellingList.slice(0, 8).join(', ')}${features.spellingList.length > 8 ? '...' : ''}`, 'error');
+      } else {
+        addSuggestion('No uncommon words detected based on our dictionary.', 'good');
+      }
+
+      if (features.passiveHits > 0) {
+        addSuggestion(`<strong>Passive voice detected:</strong> ${features.passiveHits} sentence(s) use passive construction. Consider using active voice for more engaging writing.`, 'warning');
+      }
+
+      if (features.repeated > 0) {
+        addSuggestion(`<strong>Repeated words:</strong> ${features.repeated} instance(s) of immediate word repetition (like "the the").`, 'error');
+      }
+
+      if (features.longSentences > 0) {
+        addSuggestion(`<strong>Long sentences:</strong> ${features.longSentences} sentence(s) exceed 30 words. Consider breaking them up for better readability.`, 'warning');
+      }
+
+      if (features.doubles > 0) {
+        addSuggestion(`<strong>Formatting issues:</strong> ${features.doubles} double-space occurrence(s) detected.`, 'warning');
+      }
+
+      if (features.words < 100) {
+        addSuggestion('Essay is relatively short. Consider expanding your ideas with more details and examples.', 'warning');
+      }
+
+      if (features.uniqueRatio < 0.5) {
+        addSuggestion('Vocabulary variety could be improved. Try using more synonyms and varied expressions.', 'warning');
+      }
+
+      if (features.readability < 60) {
+        addSuggestion('Readability could be improved. Consider using shorter sentences and simpler vocabulary.', 'warning');
+      } else if (features.readability > 80) {
+        addSuggestion('Good readability score! Your writing should be easily understood by most readers.', 'good');
+      }
+
+      addSuggestion('<strong>Model note:</strong> This assessment is generated by a lightweight TensorFlow.js model running in your browser. For formal evaluations, consider professional writing services.', 'good');
+
+      // Update sentence breakdown
+      sentencesListEl.innerHTML = '';
+      features.sentences.forEach(s => {
+        const el = document.createElement('div');
+        const sTokens = tokenize(s);
+        let cls = 'sentence-item';
+        
+        if (sTokens.length > 30) cls += ' warning';
+        if (/\b(?:was|were|is|are|been|being|be)\b\s+\w+ed\b/i.test(s)) cls += ' error';
+        
+        el.className = cls;
+        el.innerHTML = `
+          <div>${escapeHtml(s)}</div>
+          <div class="sentence-stats">${sTokens.length} words</div>
+        `;
+        sentencesListEl.appendChild(el);
+      });
+    }
+
+    function escapeHtml(text) {
+      return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    // Event Listeners
+    gradeBtn.addEventListener('click', () => analyzeAndRender(essayEl.value));
+    
+    clearBtn.addEventListener('click', () => {
+      essayEl.value = '';
+      results.classList.add('hidden');
+      placeholder.classList.remove('hidden');
+    });
+    
+    sampleBtn.addEventListener('click', () => {
+      essayEl.value = "Artificial intelligence is transforming many aspects of our daily lives. From voice assistants in our homes to recommendation algorithms on streaming platforms, AI technologies are becoming increasingly integrated into society. These systems can process vast amounts of data and identify patterns that would be difficult for humans to detect. However, as AI becomes more powerful, ethical considerations become increasingly important. Issues such as data privacy, algorithmic bias, and job displacement need to be carefully addressed. The the future of AI will depend on how well we manage these challenges while harnessing the technology's potential benefits.";
+    });
+
+    // Initialize with sample text analysis
+    window.addEventListener('load', () => {
+      // Analyze the default sample text
+      analyzeAndRender(essayEl.value);
+    });
+  </script>
+</body>
+</html>
